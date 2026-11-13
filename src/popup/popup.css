@@ -96,3 +96,52 @@ button:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
+.title {
+  font-size: 13px;
+}
+.actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+select {
+  min-width: 0;
+  flex: 1;
+  padding: 4px;
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+select:focus-visible {
+  outline: 2px solid var(--accent);
+}
+button.secondary {
+  background: transparent;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
+progress {
+  width: 100%;
+  height: 6px;
+  margin-top: 6px;
+  accent-color: var(--accent);
+}
+.pending .details {
+  width: 60%;
+  border-radius: 4px;
+  color: transparent;
+  background: var(--bg);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pending .details {
+    animation: none;
+  }
+}

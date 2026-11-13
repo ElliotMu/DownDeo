@@ -1,25 +1,44 @@
 import { describe, expect, it } from 'vitest';
+import type { DetectedVideo } from '../src/shared/types';
 import {
   buildFilename,
+  classifyResponse,
+  estimateSize,
   formatSize,
+  groupVideos,
+  sizeLabel,
   titleFromUrl,
   totalSize,
   urlKey,
-  videoFormat,
 } from '../src/shared/video';
 
-describe('videoFormat', () => {
-  it('accepte les fichiers vidéo', () => {
-    expect(videoFormat('https://a.com/v.mp4?x=1', '')).toBe('MP4');
-    expect(videoFormat('https://a.com/stream', 'video/webm; codecs=vp9')).toBe('WEBM');
-    expect(videoFormat('https://a.com/stream', 'video/quicktime')).toBe('MOV');
+describe('classifyResponse', () => {
+  it('accepte les fichiers vidéo lus par une balise <video>', () => {
+    expect(classifyResponse('https://a.com/v.mp4?x=1', '', 'media')).toEqual({
+      kind: 'direct',
+      format: 'MP4',
+    });
+    expect(classifyResponse('https://a.com/s', 'video/webm; codecs=vp9', 'media')?.format).toBe(
+      'WEBM',
+    );
+    expect(classifyResponse('https://a.com/s', 'video/quicktime', 'media')?.format).toBe('MOV');
   });
-  it('exclut audio, segments, playlists et autres', () => {
-    expect(videoFormat('https://a.com/a.mp3', 'audio/mpeg')).toBeNull();
-    expect(videoFormat('https://a.com/seg1.ts', 'video/mp2t')).toBeNull();
-    expect(videoFormat('https://a.com/chunk.m4s', 'video/iso.segment')).toBeNull();
-    expect(videoFormat('https://a.com/master.m3u8', 'application/vnd.apple.mpegurl')).toBeNull();
-    expect(videoFormat('https://a.com/app.js', 'text/javascript')).toBeNull();
+  it('repère les manifestes HLS et DASH, quel que soit le type de requête', () => {
+    const hls = classifyResponse(
+      'https://a.com/m',
+      'application/vnd.apple.mpegurl',
+      'xmlhttprequest',
+    );
+    expect(hls?.kind).toBe('hls');
+    expect(classifyResponse('https://a.com/master.m3u8?t=1', '', 'other')?.kind).toBe('hls');
+    expect(classifyResponse('https://a.com/v.mpd', '', 'xmlhttprequest')?.kind).toBe('dash');
+  });
+  it('exclut audio, segments, morceaux MSE et autres', () => {
+    expect(classifyResponse('https://a.com/a.mp3', 'audio/mpeg', 'media')).toBeNull();
+    expect(classifyResponse('https://a.com/seg1.ts', 'video/mp2t', 'media')).toBeNull();
+    expect(classifyResponse('https://a.com/c.m4s', 'video/iso.segment', 'media')).toBeNull();
+    expect(classifyResponse('https://a.com/c.mp4', 'video/mp4', 'xmlhttprequest')).toBeNull();
+    expect(classifyResponse('https://a.com/app.js', 'text/javascript', 'script')).toBeNull();
   });
 });
 
@@ -63,5 +82,49 @@ describe('buildFilename', () => {
 describe('titleFromUrl', () => {
   it('extrait le nom du fichier', () => {
     expect(titleFromUrl('https://a.com/dir/Ma%20video.mp4?x=1')).toBe('Ma video');
+  });
+});
+
+const direct = (key: string, duration: number | null, height: number): DetectedVideo => ({
+  key,
+  kind: 'direct',
+  url: key,
+  format: 'MP4',
+  referer: null,
+  duration,
+  variants: [{ id: key, audioId: null, height, size: 1, estimated: false }],
+  childKeys: [],
+  hosts: [],
+  unsupported: null,
+  pending: false,
+});
+
+describe('groupVideos', () => {
+  it('regroupe les fichiers de même durée, meilleure qualité en premier', () => {
+    const groups = groupVideos([
+      direct('a', 60.2, 720),
+      direct('b', 60.6, 1080),
+      direct('c', 30, 480),
+    ]);
+    expect(groups).toHaveLength(2);
+    expect(groups[0].variants.map((v) => v.height)).toEqual([1080, 720]);
+  });
+  it('ne regroupe pas les durées inconnues', () => {
+    expect(groupVideos([direct('a', null, 720), direct('b', null, 1080)])).toHaveLength(2);
+  });
+});
+
+describe('estimateSize / sizeLabel', () => {
+  it('estime débit × durée et le marque « ~ »', () => {
+    expect(estimateSize(8_000_000, 10)).toBe(10_000_000);
+    expect(estimateSize(8_000_000, null)).toBeNull();
+    const variant = {
+      id: 'x',
+      audioId: null,
+      height: 720,
+      size: 10 * 1024 * 1024,
+      estimated: true,
+    };
+    expect(sizeLabel(variant)).toBe('~ 10,0 Mo');
   });
 });

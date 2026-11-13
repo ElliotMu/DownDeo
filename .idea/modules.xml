@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/videoDownloaderExtension.iml" filepath="$PROJECT_DIR$/.idea/videoDownloaderExtension.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/DownDeo.iml" filepath="$PROJECT_DIR$/.idea/DownDeo.iml" />
     </modules>
   </component>
 </project>
