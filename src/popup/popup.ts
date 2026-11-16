@@ -18,6 +18,7 @@ import {
 } from '../shared/video';
 
 const list = document.getElementById('list') as HTMLElement;
+const clearButton = document.getElementById('clear') as HTMLButtonElement;
 const FALLBACK_THUMB =
   'data:image/svg+xml,' +
   encodeURIComponent(
@@ -40,12 +41,20 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text 
 const send = (message: BackgroundMessage) => chrome.runtime.sendMessage(message);
 
 async function getPageInfo(tabId: number): Promise<PageInfo | null> {
+  const ask = () =>
+    chrome.tabs.sendMessage<ContentMessage, PageInfo>(tabId, { type: 'GET_PAGE_INFO' });
   try {
-    return await chrome.tabs.sendMessage<ContentMessage, PageInfo>(tabId, {
-      type: 'GET_PAGE_INFO',
-    });
+    return await ask();
   } catch {
-    return null; // page ouverte avant l'installation de l'extension, ou page interne de Chrome
+    // Onglet ouvert avant l'installation ou le rechargement de l'extension : son content script
+    // est déconnecté, on le réinjecte.
+    try {
+      const files = chrome.runtime.getManifest().content_scripts?.[0]?.js ?? [];
+      await chrome.scripting.executeScript({ target: { tabId }, files });
+      return await ask();
+    } catch {
+      return null; // page interne de Chrome
+    }
   }
 }
 
@@ -158,6 +167,7 @@ function render() {
   // Les cartes sont reconstruites à chaque changement : on rend le focus clavier à son élément.
   const focus = (document.activeElement as HTMLElement | null)?.dataset.focus;
   const groups = groupVideos(videos);
+  clearButton.hidden = !groups.length;
   if (!groups.length) {
     const message = page?.drm ? STRINGS.drm : page?.blob ? STRINGS.blob : STRINGS.empty;
     list.replaceChildren(el('p', 'message', message));
@@ -171,7 +181,11 @@ async function init() {
   list.replaceChildren(el('p', 'message', STRINGS.loading));
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab?.id !== undefined) {
-    tabKey = `tab:${tab.id}`;
+    const tabId = tab.id;
+    tabKey = `tab:${tabId}`;
+    clearButton.setAttribute('aria-label', STRINGS.clear);
+    clearButton.title = STRINGS.clear;
+    clearButton.onclick = () => void send({ target: 'background', type: 'CLEAR_TAB', tabId });
     const [stored, info] = await Promise.all([
       chrome.storage.session.get([tabKey, 'jobs']),
       getPageInfo(tab.id),

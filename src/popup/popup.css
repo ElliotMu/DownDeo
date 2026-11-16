@@ -145,3 +145,16 @@ progress {
     animation: none;
   }
 }
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+.toolbar:has(button[hidden]) {
+  display: none;
+}
+button.icon {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+}

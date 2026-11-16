@@ -73,6 +73,7 @@ type ToOffscreen<T> = { target: 'offscreen' } & T;
 export type BackgroundMessage =
   | ToBackground<{ type: 'DOWNLOAD' } & DownloadRequest>
   | ToBackground<{ type: 'CANCEL'; jobId: string }>
+  | ToBackground<{ type: 'CLEAR_TAB'; tabId: number }>
   | ToBackground<{ type: 'JOB_PROGRESS'; jobId: string; status: JobStatus; percent: number | null }>
   | ToBackground<{ type: 'JOB_DONE'; jobId: string; blobUrl: string; filename: string }>
   | ToBackground<{ type: 'JOB_ERROR'; jobId: string; error: string }>;
