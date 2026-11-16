@@ -267,6 +267,15 @@ chrome.downloads.onChanged.addListener(async (delta) => {
   });
 });
 
+// Les vidéos en cours de téléchargement restent listées, sinon on perdrait le bouton Annuler.
+async function clearTab(tabId: number) {
+  const jobs = ((await chrome.storage.session.get('jobs')).jobs as Jobs | undefined) ?? {};
+  const busy = ['fetching', 'assembling', 'downloading'];
+  await updateTab(tabId, (videos) =>
+    videos.filter((v) => busy.includes(jobs[v.key]?.status ?? '')),
+  );
+}
+
 chrome.runtime.onMessage.addListener((message: BackgroundMessage) => {
   if (message.target !== 'background') return false;
   switch (message.type) {
@@ -277,6 +286,9 @@ chrome.runtime.onMessage.addListener((message: BackgroundMessage) => {
       return false;
     case 'CANCEL':
       void cancel(message.jobId);
+      return false;
+    case 'CLEAR_TAB':
+      void clearTab(message.tabId);
       return false;
     case 'JOB_PROGRESS':
       void updateJob(message.jobId, (job) =>

@@ -7,6 +7,7 @@ export const STRINGS = {
   download: 'Télécharger',
   retry: 'Réessayer',
   cancel: 'Annuler',
+  clear: 'Vider la liste',
   quality: 'Qualité',
   fetching: (percent: number) => `Téléchargement des segments : ${percent} %`,
   assembling: 'Assemblage du fichier MP4…',

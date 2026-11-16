@@ -15,7 +15,9 @@ export default defineManifest({
   icons,
   // offscreen : DOM et workers (métadonnées, ffmpeg.wasm) absents du service worker.
   // declarativeNetRequestWithHostAccess : renvoyer le Referer de la page aux serveurs qui l'exigent.
+  // scripting : réinjecter le content script dans les onglets ouverts avant un rechargement.
   permissions: [
+    'scripting',
     'webRequest',
     'downloads',
     'activeTab',
